@@ -15,13 +15,15 @@ namespace PinteaRazvanLab7
                     fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                     fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
                 });
-         builder.Services.AddSingleton<ShoppingListDatabase>();
- builder.Services.AddSingleton<ListEntryPage>();
- builder.Services.AddTransient<ListPage>();
+        builder.Services.AddSingleton(new HttpClient
+        {
+            BaseAddress = new Uri(Constants.BaseAddress)
+        });
+        builder.Services.AddSingleton<IShopListService, RestShopListService>();
 
 
 #if DEBUG
-    		builder.Logging.AddDebug();
+        builder.Logging.AddDebug();
 #endif
 
             return builder.Build();

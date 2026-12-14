@@ -15,7 +15,10 @@
                    Placeholder="Search shopping lists..."
                    TextChanged="OnSearchBarTextChanged" />
 
-        <CollectionView Grid.Row="1"
+        <RefreshView Grid.Row="1"
+             x:Name="refreshView"
+             Refreshing="OnRefresh">
+            <CollectionView Grid.Row="1"
                         x:Name="collectionView"
                         SelectionMode="Single"
                         SelectionChanged="OnSelectionChanged">
@@ -38,5 +41,6 @@
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
+        </RefreshView>
     </Grid>
 </ContentPage>

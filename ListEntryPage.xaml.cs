@@ -1,3 +1,4 @@
+using Microsoft.Maui.Controls.PlatformConfiguration.WindowsSpecific;
 using PinteaRazvanLab7.Data;
 using PinteaRazvanLab7.Models;
 
@@ -5,18 +6,30 @@ namespace PinteaRazvanLab7;
 
 public partial class ListEntryPage : ContentPage
 {
-    readonly ShoppingListDatabase database;
-    public ListEntryPage(ShoppingListDatabase database)
+    readonly IShopListService service;
+    public ListEntryPage(IShopListService service)
     {
         InitializeComponent();
-        this.database = database;
+        this.service = service;
     }
-    // Se execută de fiecare dată când pagina devine vizibilă,
-    // deci și la revenirea din pagina ListPage.
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        collectionView.ItemsSource = await database.GetShopListsAsync();
+        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+        {
+            await DisplayAlertAsync("Fără conexiune",
+            "Verificați conexiunea la internet.", "OK");
+            return;
+        }
+        try
+        {
+            collectionView.ItemsSource = await service.GetShopListsAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync("Eroare",
+            $"Listele nu au putut fi încărcate: {ex.Message}", "OK");
+        }
     }
     async void OnShopListAddedClicked(object? sender, EventArgs e)
     {
@@ -26,27 +39,57 @@ public partial class ListEntryPage : ContentPage
             ["ShopList"] = new ShopList()
         });
     }
-    async Task LoadListsAsync(string? query)
-    {
-        if (string.IsNullOrWhiteSpace(query))
-            collectionView.ItemsSource = await database.GetShopListsAsync();
-        else
-            collectionView.ItemsSource = await database.SearchShopListsAsync(query);
-    }
-    async void OnSearchBarTextChanged(object? sender, TextChangedEventArgs e)
-    {
-        await LoadListsAsync(e.NewTextValue);
-    }
     async void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (e.CurrentSelection.FirstOrDefault() is not ShopList slist)
             return;
-        // deselectăm elementul, ca aceeași listă să poată fi aleasă din nou
         collectionView.SelectedItem = null;
         await Shell.Current.GoToAsync(nameof(ListPage), new Dictionary<string,
        object>
         {
             ["ShopList"] = slist
         });
+    }
+    private async void OnRefresh(object sender, EventArgs e)
+    {
+        try
+        {
+            collectionView.ItemsSource = await service.GetShopListsAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync(
+                "Eroare",
+                $"Listele nu au putut fi reîncărcate: {ex.Message}",
+                "OK");
+        }
+        finally
+        {
+            refreshView.IsRefreshing = false;
+        }
+    }
+    private async void OnSearchBarTextChanged(object sender, TextChangedEventArgs e)
+    {
+        string searchText = e.NewTextValue?.Trim() ?? "";
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+            {
+                collectionView.ItemsSource = await service.GetShopListsAsync();
+            }
+            else
+            {
+                collectionView.ItemsSource =
+                    await service.SearchShopListsAsync(searchText);
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync(
+                "Eroare",
+                $"Căutarea nu a putut fi efectuată: {ex.Message}",
+                "OK");
+        }
     }
 }

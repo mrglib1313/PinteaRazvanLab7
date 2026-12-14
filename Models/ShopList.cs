@@ -1,16 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Text;
-using SQLite;
 namespace PinteaRazvanLab7.Models
 ;
     public class ShopList
     {
-        [PrimaryKey, AutoIncrement]
         public int ID { get; set; }
             
-        [MaxLength(250), Unique ]
         public string Description { get; set; } = string.Empty;
           public DateTime Date { get; set; }
+    [Column(TypeName = "decimal(10, 2)")]
     public decimal Budget { get; set; }
 }
